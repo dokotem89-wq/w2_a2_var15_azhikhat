@@ -1,0 +1,27 @@
+<%- include('../partials/header') %>
+
+<% if (msg) { %>
+  <p class="notice"><%= msg %></p>
+<% } %>
+
+<h1><%= item.name %></h1>
+
+<div class="detail-card">
+  <p><strong>Category:</strong> <%= item.category %></p>
+  <p><strong>Price:</strong> <%= item.price %> KZT</p>
+  <p><strong>Weight:</strong> <%= item.weightG %> g</p>
+  <p><strong>Vegetarian:</strong> <%= item.isVegetarian ? 'Yes' : 'No' %></p>
+  <p><strong>Available:</strong> <%= item.available ? 'Yes' : 'No' %></p>
+  <p><strong>Created:</strong> <%= item.createdAt %></p>
+  <p><strong>Updated:</strong> <%= item.updatedAt %></p>
+</div>
+
+<div class="actions">
+  <a class="button" href="/menu-items/<%= item.id %>/edit">Edit</a>
+  <a class="button secondary" href="/menu-items">Back</a>
+  <form method="POST" action="/menu-items/<%= item.id %>/delete" onsubmit="return confirm('Delete this item?')">
+    <button class="button danger" type="submit">Delete</button>
+  </form>
+</div>
+
+<%- include('../partials/footer') %>

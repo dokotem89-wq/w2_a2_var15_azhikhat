@@ -1,0 +1,83 @@
+<%- include('../partials/header') %>
+
+<div class="page-head">
+  <h1>Menu Items</h1>
+  <a class="button" href="/menu-items/new">New Menu Item</a>
+</div>
+
+<% if (msg) { %>
+  <p class="notice"><%= msg %></p>
+<% } %>
+
+<form class="filters" method="GET" action="/menu-items">
+  <div class="field">
+    <label for="q">Search</label>
+    <input id="q" name="q" type="text" value="<%= filters.q %>">
+  </div>
+
+  <div class="field">
+    <label for="category">Category</label>
+    <select id="category" name="category">
+      <option value="">All</option>
+      <% categories.forEach(function(category) { %>
+        <option value="<%= category %>" <%= filters.category === category ? 'selected' : '' %>><%= category %></option>
+      <% }); %>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="sort">Sort</label>
+    <select id="sort" name="sort">
+      <option value="name" <%= filters.sort === 'name' ? 'selected' : '' %>>Name</option>
+      <option value="price" <%= filters.sort === 'price' ? 'selected' : '' %>>Price</option>
+      <option value="weightG" <%= filters.sort === 'weightG' ? 'selected' : '' %>>Weight</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="order">Order</label>
+    <select id="order" name="order">
+      <option value="asc" <%= filters.order === 'asc' ? 'selected' : '' %>>Ascending</option>
+      <option value="desc" <%= filters.order === 'desc' ? 'selected' : '' %>>Descending</option>
+    </select>
+  </div>
+
+  <button class="button" type="submit">Apply</button>
+</form>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Category</th>
+        <th>Price</th>
+        <th>Weight</th>
+        <th>Vegetarian</th>
+        <th>Available</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% items.forEach(function(item) { %>
+        <tr>
+          <td><%= item.name %></td>
+          <td><%= item.category %></td>
+          <td><%= item.price %></td>
+          <td><%= item.weightG %> g</td>
+          <td><%= item.isVegetarian ? 'Yes' : 'No' %></td>
+          <td><%= item.available ? 'Yes' : 'No' %></td>
+          <td class="actions-cell">
+            <a href="/menu-items/<%= item.id %>">View</a>
+            <a href="/menu-items/<%= item.id %>/edit">Edit</a>
+            <form method="POST" action="/menu-items/<%= item.id %>/delete" onsubmit="return confirm('Delete this item?')">
+              <button class="link-button" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,72 @@
+<%- include('../partials/header') %>
+
+<div class="page-head">
+  <div>
+    <h1><%= isEdit ? 'Edit Menu Item' : 'Create Menu Item' %></h1>
+    <p class="muted">Enter the menu item's details below.</p>
+  </div>
+  <a class="button secondary" href="/menu-items">Back to list</a>
+</div>
+
+<% if (errors._form) { %>
+  <p class="notice error-notice"><%= errors._form %></p>
+<% } %>
+
+<form class="form-card" method="POST" action="<%= action %>">
+  <div class="field">
+    <label for="name">Name</label>
+    <input id="name" name="name" type="text" required minlength="2" maxlength="100"
+      value="<%= item.name || '' %>" autocomplete="off">
+    <% if (errors.name) { %><p class="error"><%= errors.name %></p><% } %>
+  </div>
+
+  <div class="field">
+    <label for="category">Category</label>
+    <select id="category" name="category" required>
+      <option value="">Choose a category</option>
+      <% categories.forEach(function(category) { %>
+        <option value="<%= category %>" <%= item.category === category ? 'selected' : '' %>><%= category %></option>
+      <% }); %>
+    </select>
+    <% if (errors.category) { %><p class="error"><%= errors.category %></p><% } %>
+  </div>
+
+  <div class="field">
+    <label for="price">Price (KZT)</label>
+    <input id="price" name="price" type="number" required min="0.01" step="0.01"
+      value="<%= item.price ?? '' %>">
+    <% if (errors.price) { %><p class="error"><%= errors.price %></p><% } %>
+  </div>
+
+  <div class="field">
+    <label for="weightG">Weight (grams)</label>
+    <input id="weightG" name="weightG" type="number" required min="1" step="1"
+      value="<%= item.weightG ?? '' %>">
+    <% if (errors.weightG) { %><p class="error"><%= errors.weightG %></p><% } %>
+  </div>
+
+  <div class="field checkbox-field">
+    <label for="isVegetarian">
+      <input id="isVegetarian" name="isVegetarian" type="checkbox" value="true"
+        <%= item.isVegetarian === true || item.isVegetarian === 'on' || item.isVegetarian === 'true' ? 'checked' : '' %>>
+      Vegetarian
+    </label>
+    <% if (errors.isVegetarian) { %><p class="error"><%= errors.isVegetarian %></p><% } %>
+  </div>
+
+  <div class="field checkbox-field">
+    <label for="available">
+      <input id="available" name="available" type="checkbox" value="true"
+        <%= item.available === true || item.available === 'on' || item.available === 'true' ? 'checked' : '' %>>
+      Available
+    </label>
+    <% if (errors.available) { %><p class="error"><%= errors.available %></p><% } %>
+  </div>
+
+  <div class="actions">
+    <button class="button" type="submit"><%= isEdit ? 'Save changes' : 'Create item' %></button>
+    <a class="button secondary" href="/menu-items">Cancel</a>
+  </div>
+</form>
+
+<%- include('../partials/footer') %>

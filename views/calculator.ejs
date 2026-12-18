@@ -1,0 +1,49 @@
+<%- include('partials/header') %>
+
+<h1>Delivery Calculator</h1>
+
+<form class="form-card" method="POST" action="/calculator">
+  <div class="field">
+    <label for="subtotal">Subtotal (KZT)</label>
+    <input id="subtotal" name="subtotal" type="number" min="0.01" step="0.01" required value="<%= form.subtotal %>">
+    <% if (errors.subtotal) { %><p class="error"><%= errors.subtotal %></p><% } %>
+  </div>
+
+  <div class="field">
+    <label for="distanceKm">Distance (km)</label>
+    <input id="distanceKm" name="distanceKm" type="number" min="0" step="0.1" required value="<%= form.distanceKm %>">
+    <% if (errors.distanceKm) { %><p class="error"><%= errors.distanceKm %></p><% } %>
+  </div>
+
+  <div class="field checkbox-field">
+    <label>
+      <input type="checkbox" name="rushHour" <%= form.rushHour === 'on' || form.rushHour === true ? 'checked' : '' %>>
+      Rush hour
+    </label>
+  </div>
+
+  <div class="field">
+    <label for="promoCode">Promo code</label>
+    <input id="promoCode" name="promoCode" type="text" value="<%= form.promoCode %>">
+  </div>
+
+  <div class="field">
+    <label for="tipPercent">Tip (%)</label>
+    <input id="tipPercent" name="tipPercent" type="number" min="0" max="100" step="1" value="<%= form.tipPercent %>">
+    <% if (errors.tipPercent) { %><p class="error"><%= errors.tipPercent %></p><% } %>
+  </div>
+
+  <button class="button" type="submit">Calculate</button>
+</form>
+
+<% if (result) { %>
+  <section class="result-card">
+    <h2>Result</h2>
+    <p>Delivery fee: <%= Number(result.deliveryFee).toFixed(2) %> KZT</p>
+    <p>Discount: <%= Number(result.discount).toFixed(2) %> KZT</p>
+    <p>Tip: <%= Number(result.tip).toFixed(2) %> KZT</p>
+    <p class="total">Total: <%= Number(result.total).toFixed(2) %> KZT</p>
+  </section>
+<% } %>
+
+<%- include('partials/footer') %>

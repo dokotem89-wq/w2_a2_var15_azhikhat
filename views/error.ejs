@@ -1,0 +1,12 @@
+<%- include('partials/header') %>
+
+<section class="error-card">
+  <h1><%= status %></h1>
+  <p><%= message %></p>
+  <% if (details) { %>
+    <pre><%= JSON.stringify(details, null, 2) %></pre>
+  <% } %>
+  <a class="button" href="/">Go Home</a>
+</section>
+
+<%- include('partials/footer') %>
