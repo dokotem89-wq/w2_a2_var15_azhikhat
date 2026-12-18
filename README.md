@@ -106,19 +106,19 @@ The application was tested with a script input to check that JavaScript is displ
 ## 10. Screenshots
 
 ### Menu List with Filters
-![Menu List](screenshots/01-menu-list-filters.png)
+![Menu List](screen/01-menu-list-filters.png)
 
 ### Form Validation
-![Form Errors](screenshots/02-form-validation-errors.png)
+![Form Errors](screen/02-form-validation-errors.png)
 
 ### Menu Item Details
-![Item Details](screenshots/03-menu-item-details.png)
+![Item Details](screen/03-menu-item-details.png)
 
 ### 404 Page
-![404 Page](screenshots/04-not-found-404.png)
+![404 Page](screen/04-not-found-404.png)
 
 ### XSS Protection
-![XSS Test](screenshots/05-xss-escaped.png)
+![XSS Test](screen/05-xss-escaped.png)
 
 ## 11. Testing
 
