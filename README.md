@@ -126,8 +126,8 @@ The project uses Node.js test tools to check application functionality, validati
 
 ## 12. Student Information
 
-- Student: YOUR FULL NAME
-- Student ID: YOUR STUDENT ID
+- Student: Azhikhat Nurai
+- Student ID: 252989
 - Assignment: A2 – Web Application Architecture with Express
 - Variant: 15
 - Branch: as2
