@@ -17,7 +17,7 @@ function mapDatabaseError(err, req) {
     return { status: 409, message: 'This record already exists' };
   }
 
-  if (err.code === '23503') {
+  if (['23503', '23001'].includes(err.code)) {
     if (req.method === 'DELETE' || req.path.endsWith('/delete')) {
       return { status: 409, message: 'Cannot delete this item because it is used in an order' };
     }
