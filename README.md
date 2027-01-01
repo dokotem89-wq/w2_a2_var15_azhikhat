@@ -1,138 +1,48 @@
+# Assignment 3 - Restaurant and Food Delivery
 
-# Assignment 2 – Express Web Application
+**Student:** Azhikhat Nurai  
+**Student ID:** 252989  
+**Variant:** 15  
+**Branch:** a3
 
-## 1. Project Description
-This project is a restaurant menu management application built with Express 5 and EJS.
+## Project
 
-The application allows users to create, view, edit, delete, search, filter and sort menu items.
+This project continues Assignment 2. The restaurant menu now uses PostgreSQL instead of a JSON file. Users can manage dishes, search the menu, calculate delivery costs, view sales and check weather and product nutrition. The original EJS pages still work.
 
-## 2. Technologies
-- Node.js
-- Express 5
-- EJS
-- JavaScript
-- JSON file storage
-- HTML and CSS
+**Technologies:** Node.js, Express 5, EJS, PostgreSQL, pg, dotenv, HTML, CSS and Postman.
 
-## 3. Installation and Run
+## Setup
 
-Install dependencies:
+Install Node.js and PostgreSQL. Create a database called `restaurant_a3` in pgAdmin or run this SQL in the default `postgres` database:
 
-```bash
-npm install
+```sql
+CREATE DATABASE restaurant_a3;
 ```
 
-Start the application:
+Open the project folder in a terminal. On a fresh clone, run:
 
-```bash
+```powershell
+npm install
+Copy-Item .env.example .env
+```
+
+Open `.env` and replace `your_password` in `DATABASE_URL` with your PostgreSQL password. Change the username or port if needed.
+
+```env
+PORT=3000
+DATABASE_URL=postgresql://postgres:your_password@127.0.0.1:5432/restaurant_a3
+```
+
+Keep the external API settings from `.env.example`. The public APIs do not require a key for this project. Do not upload `.env` to GitHub.
+
+```powershell
+npm run db:setup
 npm start
 ```
 
-Development mode:
+Open http://localhost:3000. Use Ctrl+C to stop the server.
 
-```bash
-npm run dev
-```
-
-Run tests:
-
-```bash
-npm test
-```
-
-Open: http://localhost:3000
-
-## 4. Project Structure
-
-- `app.js` – Express configuration
-- `server.js` – starts the server
-- `routes/` – application routes
-- `controllers/` – handles requests
-- `services/` – business logic
-- `models/` – JSON data operations
-- `middlewares/` – validation and error handling
-- `views/` – EJS pages
-- `public/` – CSS and static files
-- `data/` – JSON data
-- `lib/` – calculator from Assignment 1
-
-## 5. Main Pages
-
-| Method | Route | Description |
-|---|---|---|
-| GET | `/` | Home page |
-| GET | `/menu-items` | Menu list |
-| GET | `/menu-items/new` | Create form |
-| POST | `/menu-items` | Create item |
-| GET | `/menu-items/:id` | Item details |
-| GET | `/menu-items/:id/edit` | Edit form |
-| POST | `/menu-items/:id` | Update item |
-| POST | `/menu-items/:id/delete` | Delete item |
-| GET | `/calculator` | Calculator |
-| GET | `/about` | Student information |
-
-## 6. JSON API
-
-| Method | Route | Description |
-|---|---|---|
-| GET | `/api/menu-items` | Get all menu items |
-| GET | `/api/menu-items/:id` | Get one menu item |
-| GET | `/api/calculate` | Calculator result |
-
-The menu API supports search, filtering and sorting.
-
-## 7. Middleware
-
-The project includes custom middleware:
-
-- Logger – records requests and response time.
-- Validate – checks input data.
-- LoadItem – finds an item by ID.
-- NotFound – handles unknown routes.
-- ErrorHandler – handles application errors.
-
-## 8. Business Rule
-
-Each menu item must have a unique name.
-
-If a user creates an item with an existing name, the application returns `409 Conflict`.
-
-## 9. Security
-
-EJS escaped output (`<%= %>`) is used to protect against XSS attacks.
-
-The application was tested with a script input to check that JavaScript is displayed as text and not executed.
-
-## 10. Screenshots
-
-### Menu List with Filters
-![Menu List](screen/01-menu-list-filters.png)
-
-### Form Validation
-![Form Errors](screen/02-form-validation-errors.png)
-
-### Menu Item Details
-![Item Details](screen/03-menu-item-details.png)
-
-### 404 Page
-![404 Page](screen/04-not-found-404.png)
-
-### XSS Protection
-![XSS Test](screen/05-xss-escaped.png)
-
-## 11. Testing
-
-The project uses Node.js test tools to check application functionality, validation, API endpoints and error handling.
-
-## 12. Student Information
-
-- Student: Azhikhat Nurai
-- Student ID: 252989
-- Assignment: A2 – Web Application Architecture with Express
-- Variant: 15
-- Branch: as2
-
-## A3 ER Diagram
+## Database Design
 
 ```mermaid
 erDiagram
@@ -169,19 +79,119 @@ erDiagram
     }
 ```
 
-- One order can contain zero or many order items (1:N). Each order item belongs to exactly one order.
-- One menu item can appear in zero or many order items (1:N). Each order item refers to exactly one menu item.
-- Orders and menu items have a many-to-many (M:N) relationship through the order_items table.
-- The pair (order_id, menu_item_id) is unique, so a dish can appear only once per order.
-- Menu item names are unique after trimming and ignoring letter case.
-- The order_id foreign key uses ON DELETE CASCADE because order items belong to their order.
-- The menu_item_id foreign key uses ON DELETE RESTRICT to protect the order history and prevent deleting dishes used in orders.
+- `menu_items` stores dishes and drinks.
+- `orders` stores customer emails, order status and dates.
+- `order_items` connects orders and dishes and stores quantity and unit price.
+- An order can have many order items (1:N). A dish can be used in many order items (1:N). Together, orders and dishes have an M:N relationship.
+- `ON DELETE CASCADE` removes the order items when an order is deleted because those items belong to that order.
+- `ON DELETE RESTRICT` prevents deleting a dish used in an order. This protects the order history.
 
-## A3 Sales Report
+The tables use UUID primary keys, foreign keys and `created_at` timestamps. CHECK constraints require positive prices, weights and quantities, valid categories and valid order statuses. Dish names are unique, ignoring case and surrounding spaces. The pair `order_id, menu_item_id` is also unique.
 
-`GET /api/reports/sales` returns sales by menu item for delivered orders. It uses the unit price stored in each order item, not the current menu price. Optional `from` and `to` parameters use the YYYY-MM-DD format and filter the order creation date in UTC. Both dates are inclusive.
+Indexes support name search, category filtering, the foreign keys and report dates. The unique index on `(order_id, menu_item_id)` also indexes `order_id`.
 
-Example: `/api/reports/sales?from=2026-12-25&to=2026-12-26`.
+`db/schema.sql` creates the tables and `db/seed.sql` adds 10 menu items, 5 orders and 10 order items. Beef Plov contains the student name in `created_by`. The setup command runs both SQL files.
+
+## Project Structure
+
+| File or folder | Purpose |
+|---|---|
+| `app.js`, `server.js` | Express app and server |
+| `db/` | Database connection, setup and SQL files |
+| `routes/`, `controllers/` | Routes and request handling |
+| `services/` | Business logic and external API clients |
+| `models/` | PostgreSQL queries |
+| `middlewares/` | Validation, logging and error handling |
+| `views/`, `public/` | EJS pages and styles |
+| `lib/` | Delivery calculator |
+| `tests/`, `postman/` | Automated tests and API requests |
+
+## Database Connection and Errors
+
+The project uses `pg` because it supports direct SQL and parameterized queries. The app reads `DATABASE_URL` with dotenv and uses one connection pool. It closes the pool on SIGINT and SIGTERM.
+
+User values are passed as SQL parameters (`$1`, `$2`, etc.) to prevent SQL injection. Sorting is limited to `name`, `price` and `weightG` with `asc` or `desc`. Input is validated before writing to the database. EJS escapes user text in HTML.
+
+| PostgreSQL code | HTTP status |
+|---|---|
+| `23505` (duplicate) | 409 |
+| `23503` or `23001` (foreign key/restrict) | 409 for deletion, 400 for an invalid reference |
+| `23514` (CHECK violation) | 400 |
+| `22P02` (invalid input, such as UUID) | 400 |
+
+Database errors are logged on the server. The client receives a clear message instead of the raw database error.
+
+## Pages
+
+| URL | Page |
+|---|---|
+| `/` | Home |
+| `/menu-items` | Menu list and CRUD |
+| `/calculator` | Delivery calculator |
+| `/reports/sales` | Sales report |
+| `/weather` | Weather lookup |
+| `/nutrition` | Nutrition lookup |
+| `/about` | Student information |
+
+## JSON API
+
+| Method | Endpoint | Success |
+|---|---|---|
+| GET | `/api/menu-items` | 200, data and pagination |
+| GET | `/api/menu-items/:id` | 200, dish and related order items |
+| POST | `/api/menu-items` | 201, created dish and Location header |
+| PUT | `/api/menu-items/:id` | 200, updated dish |
+| DELETE | `/api/menu-items/:id` | 204, empty response |
+| GET | `/api/menu-items/:id/order-items` | 200, order items |
+| POST | `/api/menu-items/:id/order-items` | 201, created order item and order total |
+| GET | `/api/reports/sales` | 200, sales rows |
+| GET | `/api/external/weather?q=Astana` | 200, weather data |
+| GET | `/api/external/nutrition?q=5449000000996` | 200, product data |
+| GET | `/api/calculate` | 200, delivery calculation |
+
+List example:
+
+```text
+/api/menu-items?q=beef&category=main&sort=price&order=desc&page=1&limit=5
+```
+
+The response contains `data` and `meta` with `page`, `limit` and `total`. The maximum limit is 50. The details endpoint uses a single LEFT JOIN query to include related records.
+
+Example body for POST or PUT:
+
+```json
+{
+  "name": "Mango Cake",
+  "category": "dessert",
+  "price": 1800,
+  "weightG": 250,
+  "isVegetarian": true,
+  "available": true
+}
+```
+
+Invalid data or IDs return 400, missing records return 404, and duplicates or restricted deletion return 409.
+
+## Transaction
+
+`POST /api/menu-items/:id/order-items` creates a new order and its first order item in one transaction. Example body:
+
+```json
+{
+  "customerEmail": "customer@example.com",
+  "quantity": 2
+}
+```
+
+An existing new order can also be used by sending `orderId` and `quantity` instead of `customerEmail`.
+
+The repository checks the dish and its availability, uses its current price, inserts the order item and calculates the total. It uses `BEGIN`, `COMMIT` and `ROLLBACK`. If the order item insert fails, the new order is not saved. The rollback test checks this with a quantity of zero.
+
+## Sales Report
+
+`GET /api/reports/sales?from=2026-12-25&to=2026-12-26`
+
+The report counts delivered orders, the number of dishes sold and revenue in KZT. It uses the stored unit price, not the current menu price. Both dates are optional and inclusive (UTC). The SQL uses JOIN, GROUP BY, COUNT and SUM.
 
 ```sql
 SELECT m.id AS "menuItemId", m.name,
@@ -198,25 +208,46 @@ GROUP BY m.id, m.name
 ORDER BY revenue DESC, m.name ASC, m.id ASC;
 ```
 
-The server passes the two dates as SQL parameters. If a date is not provided, the parameter is null.
+The two dates are passed as parameters. Without a date, its parameter is null.
 
-## A3 External APIs
+## External APIs
 
-Copy the API settings from `.env.example` into your local `.env`, keeping your real database password. The public APIs do not need a key. The Open-Meteo key setting is optional for a configured commercial endpoint.
+**Open-Meteo:** returns city, country, temperature, rain, showers, snowfall and weather code. The server rounds the temperature and adds `badWeather` and `deliverySurcharge` (500 KZT for bad weather, otherwise 0).
 
-- `GET /api/external/weather?q=Astana`: geocoding finds the city, then Open-Meteo returns current rain, showers, snow, temperature and weather code. The server rounds temperature and calculates a 500 KZT surcharge for bad weather, otherwise 0.
-- `GET /api/external/nutrition?q=<barcode>`: Open Food Facts returns product name, brands and selected nutrients. Missing values are null. The server calculates sugars for 250 g or ml from the per-100 values. Use a barcode from a packaged drink.
-- `GET /api/menu-items/:id?include=external&city=Astana`: adds weather data to details; the city defaults to Astana. For drinks, add `&barcode=<barcode>` to look up a selected packaged product. The barcode is supplied by the caller, not stored in the menu.
-- `GET /api/calculate?subtotal=5000&distanceKm=4&city=Astana`: adds the weather surcharge to the delivery fee and total. It also applies when the ordinary delivery fee is free. Without a city, the A2 calculation is unchanged.
+**Open Food Facts:** returns barcode, product name, brands, energy, sugars, fat, protein and salt per 100 g or ml. The server also calculates sugars per 250 g or ml. Missing values are null.
 
-Each upstream fetch times out after 5 seconds. Successful results are cached for 10 minutes. Repeat a request and look for `Cache hit` in the server log. Invalid input returns 400, missing city or product 404, upstream failures or invalid data 502, and timeouts 504.
+Examples:
 
-Weather data: [Open-Meteo](https://open-meteo.com/). Product data: [Open Food Facts](https://world.openfoodfacts.org/).
+- `/api/external/weather?q=Astana`
+- `/api/external/nutrition?q=5449000000996`
+- `/api/menu-items/:id?include=external&city=Astana` adds weather to item details. For a drink, add `&barcode=5449000000996` for nutrition.
+- `/api/calculate?subtotal=5000&distanceKm=4&city=Astana` includes the weather surcharge in delivery and total.
 
-## A3 Postman Tests
+The server calls both APIs using fetch with a 5-second timeout. API URLs and optional keys are read from `.env`. Successful responses are cached in memory for 10 minutes. Repeating a request shows `Cache hit` in the terminal.
 
-1. Run `npm run db:setup` and `npm start`.
-2. In a second PowerShell terminal in the project folder, start an instance with a failing external API:
+| Status | Meaning |
+|---|---|
+| 400 | Invalid input |
+| 404 | City or product not found |
+| 502 | External API failure or invalid response |
+| 504 | External API timeout |
+
+Sources: [Open-Meteo](https://open-meteo.com/) and [Open Food Facts](https://world.openfoodfacts.org/).
+
+## Testing
+
+Run the automated tests after setting up the database:
+
+```powershell
+npm test
+```
+
+Latest local result: 29 passed, 0 failed. Tests cover the pages, CRUD, validation, transactions, calculator and external APIs.
+
+### Postman
+
+1. Start the main server with `npm start`.
+2. Open a second PowerShell terminal and run the following commands to test a failing external API:
 
 ```powershell
 $env:PORT = "3001"
@@ -224,11 +255,9 @@ $env:OPEN_METEO_GEOCODING_URL = "http://127.0.0.1:1"
 npm start
 ```
 
-3. Import `postman/restaurant.postman_collection.json` and `postman/restaurant.postman_environment.json` in Postman.
-4. Select the Restaurant A3 Local environment and run the entire Restaurant A3 - Variant 15 collection in order with one iteration.
+3. Import `postman/restaurant.postman_collection.json` and `postman/restaurant.postman_environment.json`.
+4. Select Restaurant A3 Local and run all 27 requests in order, with one iteration.
 
-The collection has 27 requests and 54 assertions. It tests CRUD, pagination, search, sorting, order items, sales, external APIs and the calculator. Negative tests check validation, invalid IDs, missing records, duplicate records, foreign key restrictions and an external API failure. The last request uses `brokenBaseUrl` to check a 502 response from the second instance. All other requests use `baseUrl`.
+The normal server uses `baseUrl` (port 3000). The second server uses `brokenBaseUrl` (port 3001) to test 502. The collection has 54 assertions and 11 negative requests, including validation, bad ID, not found, duplicates and restricted deletion. The created dish ID is saved and reused. The temporary dish is deleted; the new test order remains in the database with status `new`.
 
-The create request saves the generated item ID in a collection variable for later requests. It deletes the temporary menu item. The order test creates one new test order per run, which is not included in the delivered sales report. The collection expects the seed records to exist and the public external APIs to be reachable.
-
-Stop the second server after testing. The main instance and .env file are unchanged.
+Latest local result: 54 passed, 0 failed. Internet access is needed for the live API requests. Stop the second server after testing.
