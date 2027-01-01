@@ -33,6 +33,11 @@
     <% if (errors.tipPercent) { %><p class="error"><%= errors.tipPercent %></p><% } %>
   </div>
 
+  <div class="field">
+    <label for="city">City (optional, for weather)</label>
+    <input id="city" name="city" type="text" maxlength="80" value="<%= form.city || '' %>" placeholder="Astana">
+  </div>
+
   <button class="button" type="submit">Calculate</button>
 </form>
 
@@ -40,6 +45,10 @@
   <section class="result-card">
     <h2>Result</h2>
     <p>Delivery fee: <%= Number(result.deliveryFee).toFixed(2) %> KZT</p>
+    <% if (result.weather) { %>
+      <p>Weather in <%= result.weather.city %>: <%= result.weather.temperatureC %> °C</p>
+      <p>Bad weather surcharge (included): <%= result.weatherSurcharge %> KZT</p>
+    <% } %>
     <p>Discount: <%= Number(result.discount).toFixed(2) %> KZT</p>
     <p>Tip: <%= Number(result.tip).toFixed(2) %> KZT</p>
     <p class="total">Total: <%= Number(result.total).toFixed(2) %> KZT</p>

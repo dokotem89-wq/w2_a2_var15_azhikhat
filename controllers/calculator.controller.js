@@ -1,4 +1,5 @@
 const { calculateOrder } = require('../lib/calculator');
+const weather = require('../services/open-meteo.client');
 
 function createError(status, message, details) {
   const error = new Error(message);
@@ -40,6 +41,25 @@ function parseCalculatorInput(source) {
   };
 }
 
+async function calculateWithWeather(input, city) {
+  const result = calculateOrder(input);
+
+  if (city === undefined || city === '') {
+    return result;
+  }
+
+  const current = await weather.getWeather(city);
+  const surcharge = current.deliverySurcharge;
+
+  return {
+    ...result,
+    weather: current,
+    weatherSurcharge: surcharge,
+    deliveryFee: Math.round((result.deliveryFee + surcharge) * 100) / 100,
+    total: Math.round((result.total + surcharge) * 100) / 100
+  };
+}
+
 function showCalculator(req, res) {
   res.render('calculator', {
     title: 'Delivery Calculator',
@@ -49,13 +69,14 @@ function showCalculator(req, res) {
       distanceKm: '',
       rushHour: false,
       promoCode: '',
-      tipPercent: ''
+      tipPercent: '',
+      city: ''
     },
     errors: {}
   });
 }
 
-function calculatePage(req, res) {
+async function calculatePage(req, res) {
   const parsed = parseCalculatorInput(req.body);
   if (Object.keys(parsed.errors).length > 0) {
     return res.status(400).render('calculator', {
@@ -66,7 +87,7 @@ function calculatePage(req, res) {
     });
   }
 
-  const result = calculateOrder(parsed.input);
+  const result = await calculateWithWeather(parsed.input, req.body.city);
   return res.render('calculator', {
     title: 'Delivery Calculator',
     result,
@@ -75,12 +96,12 @@ function calculatePage(req, res) {
   });
 }
 
-function apiCalculate(req, res) {
+async function apiCalculate(req, res) {
   const parsed = parseCalculatorInput(req.query);
   if (Object.keys(parsed.errors).length > 0) {
     throw createError(400, 'Validation failed', parsed.errors);
   }
-  return res.json(calculateOrder(parsed.input));
+  return res.json(await calculateWithWeather(parsed.input, req.query.city));
 }
 
 module.exports = {

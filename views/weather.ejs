@@ -1,0 +1,31 @@
+<%- include('partials/header') %>
+
+<h1>Delivery Weather</h1>
+
+<form class="form-card" method="GET" action="/weather">
+  <div class="field">
+    <label for="q">City</label>
+    <input id="q" name="q" type="text" required minlength="2" maxlength="80" value="<%= q %>" placeholder="Astana">
+  </div>
+  <button class="button" type="submit">Check Weather</button>
+</form>
+
+<% if (error) { %>
+  <p class="notice error-notice" role="alert"><%= error %></p>
+<% } %>
+
+<% if (result) { %>
+  <section class="result-card">
+    <h2><%= result.city %><%= result.country ? ', ' + result.country : '' %></h2>
+    <p>Temperature: <%= result.temperatureC %> °C</p>
+    <p>Rain: <%= result.rainMm %> mm</p>
+    <p>Showers: <%= result.showersMm %> mm</p>
+    <p>Snowfall: <%= result.snowfallCm %> cm</p>
+    <p>Bad weather: <%= result.badWeather ? 'Yes' : 'No' %></p>
+    <p class="total">Delivery surcharge: <%= result.deliverySurcharge %> KZT</p>
+    <p>Source: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></p>
+    <a class="button secondary" href="/calculator">Open Calculator</a>
+  </section>
+<% } %>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,60 @@
+<%- include('partials/header') %>
+
+<div class="page-head">
+  <div>
+    <h1>Sales Report</h1>
+    <p class="muted">Delivered orders, filtered by order date (UTC).</p>
+  </div>
+</div>
+
+<form class="filters" method="GET" action="/reports/sales">
+  <div class="field">
+    <label for="from">From</label>
+    <input id="from" name="from" type="text" placeholder="YYYY-MM-DD" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" maxlength="10" title="Enter date in YYYY-MM-DD format" value="<%= filters.from %>">
+  </div>
+
+  <div class="field">
+    <label for="to">To</label>
+    <input id="to" name="to" type="text" placeholder="YYYY-MM-DD" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" maxlength="10" title="Enter date in YYYY-MM-DD format" value="<%= filters.to %>">
+  </div>
+
+  <button class="button" type="submit">Apply</button>
+  <a class="button secondary" href="/reports/sales">Reset</a>
+</form>
+
+<% if (error) { %>
+  <p class="notice error-notice" role="alert"><%= error %></p>
+<% } else { %>
+  <section class="result-card">
+    <p>Total dishes sold: <%= totalQuantity %></p>
+    <p class="total">Total revenue: <%= totalRevenue.toFixed(2) %> KZT</p>
+  </section>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Menu Item</th>
+          <th>Orders</th>
+          <th>Quantity Sold</th>
+          <th>Revenue (KZT)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.forEach(function(item) { %>
+          <tr>
+            <td><%= item.name %></td>
+            <td><%= item.orderCount %></td>
+            <td><%= item.quantitySold %></td>
+            <td><%= Number(item.revenue).toFixed(2) %></td>
+          </tr>
+        <% }); %>
+        <% if (rows.length === 0) { %>
+          <tr><td colspan="4">No sales found for this date range.</td></tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>

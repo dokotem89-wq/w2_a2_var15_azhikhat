@@ -3,10 +3,22 @@ const categories = ['main', 'soup', 'salad', 'drink', 'dessert'];
 const menuItemSchema = {
   name: { type: 'string', required: true, min: 2, max: 100 },
   category: { type: 'enum', required: true, values: categories },
-  price: { type: 'number', required: true, min: 0.01 },
-  weightG: { type: 'integer', required: true, min: 1 },
+  price: { type: 'number', required: true, min: 0.01, max: 99999999.99 },
+  weightG: { type: 'integer', required: true, min: 1, max: 2147483647 },
   isVegetarian: { type: 'boolean' },
   available: { type: 'boolean' }
+};
+
+const menuItemPutSchema = {
+  ...menuItemSchema,
+  isVegetarian: { type: 'boolean', required: true },
+  available: { type: 'boolean', required: true }
+};
+
+const orderItemSchema = {
+  orderId: { type: 'string', pattern: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i },
+  customerEmail: { type: 'string', max: 254, pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ },
+  quantity: { type: 'integer', required: true, min: 1, max: 2147483647 }
 };
 
 function validationError(message) {
@@ -58,6 +70,9 @@ function validateValue(key, rawValue, rule) {
       if (rule.max !== undefined && value.length > rule.max) {
         return { error: `${key} must be at most ${rule.max} characters` };
       }
+      if (rule.pattern && !rule.pattern.test(value)) {
+        return { error: key + ' has an invalid format' };
+      }
       return { value };
     }
 
@@ -84,6 +99,9 @@ function validateValue(key, rawValue, rule) {
   }
 
   if (rule.type === 'number' || rule.type === 'integer') {
+    if (rawValue !== undefined && rawValue !== null && typeof rawValue !== 'number' && typeof rawValue !== 'string') {
+      return { error: key + ' must be a number' };
+    }
     const text = String(rawValue ?? '').trim();
     if (rule.required && text === '') {
       return { error: `${key} is required` };
@@ -136,4 +154,4 @@ function validate(schema) {
   };
 }
 
-module.exports = { validate, menuItemSchema, categories };
+module.exports = { validate, menuItemSchema, menuItemPutSchema, orderItemSchema, categories };

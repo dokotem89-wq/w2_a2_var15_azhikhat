@@ -1,4 +1,7 @@
 const service = require('../services/menu-items.service');
+const weather = require('../services/open-meteo.client');
+const nutrition = require('../services/open-food-facts.client');
+const { createError } = require('../services/external-http');
 
 function getListFilters(req) {
   const rawSort = req.query.sort;
@@ -111,24 +114,90 @@ async function remove(req, res) {
   res.redirect(303, '/menu-items?msg=deleted');
 }
 
-async function listApi(req, res) {
-  const filters = getListFilters(req);
-  const items = await service.list(filters);
-  res.json(items);
+function getPositiveInteger(value, name, fallback) {
+  if (value === undefined) {
+    return fallback;
+  }
+
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
+    const error = new Error('Invalid ' + name);
+    error.status = 400;
+    throw error;
+  }
+
+  return Number(value);
 }
 
-function showApi(req, res) {
-  res.json(req.item);
+async function listApi(req, res) {
+  const filters = getListFilters(req);
+  const page = getPositiveInteger(req.query.page, 'page', 1);
+  const limit = getPositiveInteger(req.query.limit, 'limit', 10);
+
+  if (limit > 50 || !Number.isSafeInteger((page - 1) * limit)) {
+    const error = new Error('Invalid page or limit');
+    error.status = 400;
+    throw error;
+  }
+
+  res.json(await service.listPage(filters, page, limit));
+}
+
+async function showApi(req, res) {
+  const item = await service.getDetails(req.params.id);
+
+  if (req.query.include === undefined) {
+    return res.json(item);
+  }
+
+  if (req.query.include !== 'external') {
+    throw createError(400, 'Invalid include value');
+  }
+
+  const city = weather.validateCity(req.query.city ?? process.env.DEFAULT_CITY ?? 'Astana');
+  let barcode;
+
+  if (req.query.barcode !== undefined) {
+    if (item.category !== 'drink') {
+      throw createError(400, 'Nutrition lookup is available for drinks only');
+    }
+
+    barcode = nutrition.validateBarcode(req.query.barcode);
+  }
+
+  item.external = { weather: await weather.getWeather(city) };
+
+  if (barcode) {
+    item.external.nutrition = await nutrition.getNutrition(barcode);
+  }
+
+  res.json(item);
+}
+
+async function createApi(req, res) {
+  const item = await service.create(req.validated);
+  res.location('/api/menu-items/' + item.id).status(201).json(item);
+}
+
+async function updateApi(req, res) {
+  res.json(await service.update(req.params.id, req.validated));
+}
+
+async function removeApi(req, res) {
+  await service.remove(req.params.id);
+  res.status(204).end();
+}
+
+async function listOrderItemsApi(req, res) {
+  res.json(await service.listOrderItems(req.params.id));
+}
+
+async function createOrderItemApi(req, res) {
+  const item = await service.createOrderItem(req.params.id, req.validated);
+  res.status(201).json(item);
 }
 
 module.exports = {
-  list,
-  newForm,
-  create,
-  show,
-  editForm,
-  update,
-  remove,
-  listApi,
-  showApi
+  list, newForm, create, show, editForm, update, remove,
+  listApi, showApi, createApi, updateApi, removeApi,
+  listOrderItemsApi, createOrderItemApi
 };
