@@ -167,3 +167,23 @@ Copy the API settings from `.env.example` into your local `.env`, keeping your r
 Each upstream fetch times out after 5 seconds. Successful results are cached for 10 minutes. Repeat a request and look for `Cache hit` in the server log. Invalid input returns 400, missing city or product 404, upstream failures or invalid data 502, and timeouts 504.
 
 Weather data: [Open-Meteo](https://open-meteo.com/). Product data: [Open Food Facts](https://world.openfoodfacts.org/).
+
+## A3 Postman Tests
+
+1. Run `npm run db:setup` and `npm start`.
+2. In a second PowerShell terminal in the project folder, start an instance with a failing external API:
+
+```powershell
+$env:PORT = "3001"
+$env:OPEN_METEO_GEOCODING_URL = "http://127.0.0.1:1"
+npm start
+```
+
+3. Import `postman/restaurant.postman_collection.json` and `postman/restaurant.postman_environment.json` in Postman.
+4. Select the Restaurant A3 Local environment and run the entire Restaurant A3 - Variant 15 collection in order with one iteration.
+
+The collection has 27 requests and 54 assertions. It tests CRUD, pagination, search, sorting, order items, sales, external APIs and the calculator. Negative tests check validation, invalid IDs, missing records, duplicate records, foreign key restrictions and an external API failure. The last request uses `brokenBaseUrl` to check a 502 response from the second instance. All other requests use `baseUrl`.
+
+The create request saves the generated item ID in a collection variable for later requests. It deletes the temporary menu item. The order test creates one new test order per run, which is not included in the delivered sales report. The collection expects the seed records to exist and the public external APIs to be reachable.
+
+Stop the second server after testing. The main instance and .env file are unchanged.
