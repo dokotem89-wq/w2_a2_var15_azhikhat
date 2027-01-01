@@ -131,3 +131,26 @@ The project uses Node.js test tools to check application functionality, validati
 - Assignment: A2 – Web Application Architecture with Express
 - Variant: 15
 - Branch: as2
+
+## A3 Sales Report
+
+`GET /api/reports/sales` returns sales by menu item for delivered orders. It uses the unit price stored in each order item, not the current menu price. Optional `from` and `to` parameters use the YYYY-MM-DD format and filter the order creation date in UTC. Both dates are inclusive.
+
+Example: `/api/reports/sales?from=2026-12-25&to=2026-12-26`.
+
+```sql
+SELECT m.id AS "menuItemId", m.name,
+       COUNT(DISTINCT o.id)::integer AS "orderCount",
+       SUM(oi.quantity)::double precision AS "quantitySold",
+       SUM(oi.quantity * oi.unit_price)::double precision AS revenue
+FROM menu_items m
+JOIN order_items oi ON oi.menu_item_id = m.id
+JOIN orders o ON o.id = oi.order_id
+WHERE o.status = 'delivered'
+  AND ($1::date IS NULL OR o.created_at >= ($1::date::timestamp AT TIME ZONE 'UTC'))
+  AND ($2::date IS NULL OR o.created_at < (($2::date + 1)::timestamp AT TIME ZONE 'UTC'))
+GROUP BY m.id, m.name
+ORDER BY revenue DESC, m.name ASC, m.id ASC;
+```
+
+The server passes the two dates as SQL parameters. If a date is not provided, the parameter is null.
