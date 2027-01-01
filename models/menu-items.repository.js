@@ -13,27 +13,79 @@ function itemValues(item) {
     item.isVegetarian, item.available];
 }
 
-async function findAll(filters = {}) {
+const where = "WHERE (name ILIKE $1 OR category ILIKE $1) AND ($2 = '' OR category = $2)";
+
+function listOptions(filters) {
   const q = (filters.q || '').trim().replace(/[\\%_]/g, '\\$&');
   const category = (filters.category || '').trim();
   const sort = Object.hasOwn(sortColumns, filters.sort) ? sortColumns[filters.sort] : sortColumns.name;
   const order = filters.order === 'desc' ? 'DESC' : 'ASC';
 
+  return { values: ['%' + q + '%', category], sort, order };
+}
+
+async function findAll(filters = {}) {
+  const { values, sort, order } = listOptions(filters);
   const result = await pool.query(
-    `SELECT ${columns}
-     FROM menu_items
-     WHERE (name ILIKE $1 OR category ILIKE $1)
-       AND ($2 = '' OR category = $2)
-     ORDER BY ${sort} ${order}, id ASC`,
-    ['%' + q + '%', category]
+    `SELECT ${columns} FROM menu_items
+     ${where} ORDER BY ${sort} ${order}, id ASC`,
+    values
   );
 
   return result.rows;
 }
 
+async function findPage(filters, page, limit) {
+  const { values, sort, order } = listOptions(filters);
+  const count = await pool.query(
+    `SELECT COUNT(*) FROM menu_items ${where}`,
+    values
+  );
+  const result = await pool.query(
+    `SELECT ${columns} FROM menu_items
+     ${where} ORDER BY ${sort} ${order}, id ASC
+     LIMIT $3 OFFSET $4`,
+    [...values, limit, (page - 1) * limit]
+  );
+
+  return {
+    data: result.rows,
+    meta: { page, limit, total: Number(count.rows[0].count) }
+  };
+}
+
 async function findById(id) {
   const result = await pool.query(
     `SELECT ${columns} FROM menu_items WHERE id = $1`,
+    [id]
+  );
+
+  return result.rows[0] || null;
+}
+
+async function findByIdWithOrderItems(id) {
+  const result = await pool.query(
+    `SELECT m.id, m.name, m.category, m.price::double precision AS price,
+            m.weight_g AS "weightG", m.is_vegetarian AS "isVegetarian",
+            m.available, m.created_by AS "createdBy",
+            m.created_at AS "createdAt", m.updated_at AS "updatedAt",
+            COALESCE(
+              json_agg(json_build_object(
+                'id', oi.id,
+                'orderId', oi.order_id,
+                'menuItemId', oi.menu_item_id,
+                'quantity', oi.quantity,
+                'unitPrice', oi.unit_price,
+                'status', o.status,
+                'createdAt', oi.created_at
+              ) ORDER BY oi.created_at, oi.id) FILTER (WHERE oi.id IS NOT NULL),
+              '[]'::json
+            ) AS "orderItems"
+     FROM menu_items m
+     LEFT JOIN order_items oi ON oi.menu_item_id = m.id
+     LEFT JOIN orders o ON o.id = oi.order_id
+     WHERE m.id = $1
+     GROUP BY m.id`,
     [id]
   );
 
@@ -69,4 +121,4 @@ async function remove(id) {
   return result.rowCount > 0;
 }
 
-module.exports = { findAll, findById, create, update, remove };
+module.exports = { findAll, findPage, findById, findByIdWithOrderItems, create, update, remove };
