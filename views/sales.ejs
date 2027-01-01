@@ -10,12 +10,12 @@
 <form class="filters" method="GET" action="/reports/sales">
   <div class="field">
     <label for="from">From</label>
-    <input id="from" name="from" type="date" value="<%= filters.from %>">
+    <input id="from" name="from" type="text" placeholder="YYYY-MM-DD" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" maxlength="10" title="Enter date in YYYY-MM-DD format" value="<%= filters.from %>">
   </div>
 
   <div class="field">
     <label for="to">To</label>
-    <input id="to" name="to" type="date" value="<%= filters.to %>">
+    <input id="to" name="to" type="text" placeholder="YYYY-MM-DD" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" maxlength="10" title="Enter date in YYYY-MM-DD format" value="<%= filters.to %>">
   </div>
 
   <button class="button" type="submit">Apply</button>
