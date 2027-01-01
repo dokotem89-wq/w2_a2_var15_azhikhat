@@ -1,4 +1,7 @@
 const service = require('../services/menu-items.service');
+const weather = require('../services/open-meteo.client');
+const nutrition = require('../services/open-food-facts.client');
+const { createError } = require('../services/external-http');
 
 function getListFilters(req) {
   const rawSort = req.query.sort;
@@ -140,7 +143,34 @@ async function listApi(req, res) {
 }
 
 async function showApi(req, res) {
-  res.json(await service.getDetails(req.params.id));
+  const item = await service.getDetails(req.params.id);
+
+  if (req.query.include === undefined) {
+    return res.json(item);
+  }
+
+  if (req.query.include !== 'external') {
+    throw createError(400, 'Invalid include value');
+  }
+
+  const city = weather.validateCity(req.query.city ?? process.env.DEFAULT_CITY ?? 'Astana');
+  let barcode;
+
+  if (req.query.barcode !== undefined) {
+    if (item.category !== 'drink') {
+      throw createError(400, 'Nutrition lookup is available for drinks only');
+    }
+
+    barcode = nutrition.validateBarcode(req.query.barcode);
+  }
+
+  item.external = { weather: await weather.getWeather(city) };
+
+  if (barcode) {
+    item.external.nutrition = await nutrition.getNutrition(barcode);
+  }
+
+  res.json(item);
 }
 
 async function createApi(req, res) {
