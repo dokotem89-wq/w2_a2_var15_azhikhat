@@ -1,0 +1,49 @@
+<%- include('partials/header') %>
+
+<h1>Nutrition Lookup</h1>
+
+<form class="form-card" method="GET" action="/nutrition">
+  <div class="field">
+    <label for="q">Product barcode</label>
+    <input id="q" name="q" type="text" inputmode="numeric" pattern="[0-9]{8,14}" maxlength="14" required value="<%= q %>" placeholder="5449000000996">
+    <p class="error" style="color: #765d5d">Enter the barcode from a packaged drink.</p>
+  </div>
+  <button class="button" type="submit">Find Product</button>
+</form>
+
+<% if (error) { %>
+  <p class="notice error-notice" role="alert"><%= error %></p>
+<% } %>
+
+<% if (result) { %>
+  <section class="detail-card">
+    <h2><%= result.productName || 'Product' %></h2>
+    <p><strong>Brand:</strong> <%= result.brands || 'Not available' %></p>
+    <p><strong>Barcode:</strong> <%= result.barcode %></p>
+    <p>Source: <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts</a></p>
+  </section>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Nutrient</th>
+          <th>Per 100 g or ml</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Energy</td><td><%= result.energyKcal100gOrMl === null ? 'Not available' : result.energyKcal100gOrMl + ' kcal' %></td></tr>
+        <tr><td>Sugars</td><td><%= result.sugarsG100gOrMl === null ? 'Not available' : result.sugarsG100gOrMl + ' g' %></td></tr>
+        <tr><td>Fat</td><td><%= result.fatG100gOrMl === null ? 'Not available' : result.fatG100gOrMl + ' g' %></td></tr>
+        <tr><td>Protein</td><td><%= result.proteinG100gOrMl === null ? 'Not available' : result.proteinG100gOrMl + ' g' %></td></tr>
+        <tr><td>Salt</td><td><%= result.saltG100gOrMl === null ? 'Not available' : result.saltG100gOrMl + ' g' %></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <section class="result-card" style="margin-top: 22px">
+    <p class="total">Sugars per 250 g or ml: <%= result.sugarsGPer250gOrMl === null ? 'Not available' : result.sugarsGPer250gOrMl + ' g' %></p>
+  </section>
+<% } %>
+
+<%- include('partials/footer') %>
