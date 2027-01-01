@@ -1,70 +1,72 @@
-const fs = require('fs/promises');
-const path = require('path');
+const pool = require('../db/pool');
 
-const filePath = path.join(__dirname, '..', 'data', 'menu-items.json');
+const columns = 'id, name, category, price::double precision AS price, weight_g AS "weightG", is_vegetarian AS "isVegetarian", available, created_by AS "createdBy", created_at AS "createdAt", updated_at AS "updatedAt"';
 
-async function readAll() {
-  try {
-    const raw = await fs.readFile(filePath, 'utf8');
-    return JSON.parse(raw);
-  } catch (error) {
-    if (error.code === 'ENOENT') {
-      return [];
-    }
-    throw error;
-  }
+const sortColumns = {
+  name: 'lower(name)',
+  price: 'price',
+  weightG: 'weight_g'
+};
+
+function itemValues(item) {
+  return [item.name, item.category, item.price, item.weightG,
+    item.isVegetarian, item.available];
 }
 
-async function writeAll(items) {
-  await fs.writeFile(filePath, JSON.stringify(items, null, 2), 'utf8');
-}
+async function findAll(filters = {}) {
+  const q = (filters.q || '').trim().replace(/[\\%_]/g, '\\$&');
+  const category = (filters.category || '').trim();
+  const sort = Object.hasOwn(sortColumns, filters.sort) ? sortColumns[filters.sort] : sortColumns.name;
+  const order = filters.order === 'desc' ? 'DESC' : 'ASC';
 
-async function findAll() {
-  return readAll();
+  const result = await pool.query(
+    `SELECT ${columns}
+     FROM menu_items
+     WHERE (name ILIKE $1 OR category ILIKE $1)
+       AND ($2 = '' OR category = $2)
+     ORDER BY ${sort} ${order}, id ASC`,
+    ['%' + q + '%', category]
+  );
+
+  return result.rows;
 }
 
 async function findById(id) {
-  const items = await readAll();
-  return items.find((item) => item.id === id) || null;
+  const result = await pool.query(
+    `SELECT ${columns} FROM menu_items WHERE id = $1`,
+    [id]
+  );
+
+  return result.rows[0] || null;
 }
 
 async function create(item) {
-  const items = await readAll();
-  items.push(item);
-  await writeAll(items);
-  return item;
+  const result = await pool.query(
+    `INSERT INTO menu_items (name, category, price, weight_g, is_vegetarian, available)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING ${columns}`,
+    itemValues(item)
+  );
+
+  return result.rows[0];
 }
 
 async function update(id, item) {
-  const items = await readAll();
-  const index = items.findIndex((current) => current.id === id);
+  const result = await pool.query(
+    `UPDATE menu_items
+     SET name = $1, category = $2, price = $3, weight_g = $4,
+         is_vegetarian = $5, available = $6, updated_at = now()
+     WHERE id = $7
+     RETURNING ${columns}`,
+    [...itemValues(item), id]
+  );
 
-  if (index === -1) {
-    return null;
-  }
-
-  items[index] = item;
-  await writeAll(items);
-  return item;
+  return result.rows[0] || null;
 }
 
 async function remove(id) {
-  const items = await readAll();
-  const index = items.findIndex((current) => current.id === id);
-
-  if (index === -1) {
-    return false;
-  }
-
-  items.splice(index, 1);
-  await writeAll(items);
-  return true;
+  const result = await pool.query('DELETE FROM menu_items WHERE id = $1', [id]);
+  return result.rowCount > 0;
 }
 
-module.exports = {
-  findAll,
-  findById,
-  create,
-  update,
-  remove
-};
+module.exports = { findAll, findById, create, update, remove };
