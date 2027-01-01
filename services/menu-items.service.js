@@ -1,4 +1,5 @@
 const repository = require('../models/menu-items.repository');
+const orderItems = require('../models/order-items.repository');
 
 const categories = ['main', 'soup', 'salad', 'drink', 'dessert'];
 
@@ -10,6 +11,35 @@ function notFound() {
 
 async function list(filters) {
   return repository.findAll(filters);
+}
+
+async function listPage(filters, page, limit) {
+  return repository.findPage(filters, page, limit);
+}
+
+async function getDetails(id) {
+  const item = await repository.findByIdWithOrderItems(id);
+
+  if (!item) {
+    throw notFound();
+  }
+
+  return item;
+}
+
+async function listOrderItems(id) {
+  const item = await getDetails(id);
+  return item.orderItems;
+}
+
+async function createOrderItem(id, data) {
+  if (Boolean(data.orderId) === Boolean(data.customerEmail)) {
+    const error = new Error('Provide either orderId or customerEmail');
+    error.status = 400;
+    throw error;
+  }
+
+  return orderItems.create(id, data);
 }
 
 async function getById(id) {
@@ -38,4 +68,4 @@ async function remove(id) {
   }
 }
 
-module.exports = { categories, list, getById, create, update, remove };
+module.exports = { categories, list, listPage, getById, getDetails, create, update, remove, listOrderItems, createOrderItem };
