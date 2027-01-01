@@ -132,6 +132,51 @@ The project uses Node.js test tools to check application functionality, validati
 - Variant: 15
 - Branch: as2
 
+## A3 ER Diagram
+
+```mermaid
+erDiagram
+    orders ||..o{ order_items : contains
+    menu_items ||..o{ order_items : appears_in
+
+    menu_items {
+        uuid id PK
+        varchar(100) name
+        text category
+        numeric price "precision 10, scale 2"
+        integer weight_g
+        boolean is_vegetarian
+        boolean available
+        text created_by
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    orders {
+        uuid id PK
+        varchar(254) customer_email
+        text status
+        timestamptz created_at
+    }
+
+    order_items {
+        uuid id PK
+        uuid order_id FK
+        uuid menu_item_id FK
+        integer quantity
+        numeric unit_price "precision 10, scale 2"
+        timestamptz created_at
+    }
+```
+
+- One order can contain zero or many order items (1:N). Each order item belongs to exactly one order.
+- One menu item can appear in zero or many order items (1:N). Each order item refers to exactly one menu item.
+- Orders and menu items have a many-to-many (M:N) relationship through the order_items table.
+- The pair (order_id, menu_item_id) is unique, so a dish can appear only once per order.
+- Menu item names are unique after trimming and ignoring letter case.
+- The order_id foreign key uses ON DELETE CASCADE because order items belong to their order.
+- The menu_item_id foreign key uses ON DELETE RESTRICT to protect the order history and prevent deleting dishes used in orders.
+
 ## A3 Sales Report
 
 `GET /api/reports/sales` returns sales by menu item for delivered orders. It uses the unit price stored in each order item, not the current menu price. Optional `from` and `to` parameters use the YYYY-MM-DD format and filter the order creation date in UTC. Both dates are inclusive.
