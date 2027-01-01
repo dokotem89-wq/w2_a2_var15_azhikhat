@@ -3,6 +3,7 @@ const router = express.Router();
 
 const menuItemsController = require('../controllers/menu-items.controller');
 const calculatorController = require('../controllers/calculator.controller');
+const reportsController = require('../controllers/reports.controller');
 const { validate, menuItemSchema, menuItemPutSchema, orderItemSchema } = require('../middlewares/validate');
 
 router.get('/menu-items', menuItemsController.listApi);
@@ -12,6 +13,7 @@ router.post('/menu-items/:id/order-items', validate(orderItemSchema), menuItemsC
 router.get('/menu-items/:id', menuItemsController.showApi);
 router.put('/menu-items/:id', validate(menuItemPutSchema), menuItemsController.updateApi);
 router.delete('/menu-items/:id', menuItemsController.removeApi);
+router.get('/reports/sales', reportsController.sales);
 router.get('/calculate', calculatorController.apiCalculate);
 
 module.exports = router;
