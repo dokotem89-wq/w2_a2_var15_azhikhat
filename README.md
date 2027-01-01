@@ -154,3 +154,16 @@ ORDER BY revenue DESC, m.name ASC, m.id ASC;
 ```
 
 The server passes the two dates as SQL parameters. If a date is not provided, the parameter is null.
+
+## A3 External APIs
+
+Copy the API settings from `.env.example` into your local `.env`, keeping your real database password. The public APIs do not need a key. The Open-Meteo key setting is optional for a configured commercial endpoint.
+
+- `GET /api/external/weather?q=Astana`: geocoding finds the city, then Open-Meteo returns current rain, showers, snow, temperature and weather code. The server rounds temperature and calculates a 500 KZT surcharge for bad weather, otherwise 0.
+- `GET /api/external/nutrition?q=<barcode>`: Open Food Facts returns product name, brands and selected nutrients. Missing values are null. The server calculates sugars for 250 g or ml from the per-100 values. Use a barcode from a packaged drink.
+- `GET /api/menu-items/:id?include=external&city=Astana`: adds weather data to details; the city defaults to Astana. For drinks, add `&barcode=<barcode>` to look up a selected packaged product. The barcode is supplied by the caller, not stored in the menu.
+- `GET /api/calculate?subtotal=5000&distanceKm=4&city=Astana`: adds the weather surcharge to the delivery fee and total. It also applies when the ordinary delivery fee is free. Without a city, the A2 calculation is unchanged.
+
+Each upstream fetch times out after 5 seconds. Successful results are cached for 10 minutes. Repeat a request and look for `Cache hit` in the server log. Invalid input returns 400, missing city or product 404, upstream failures or invalid data 502, and timeouts 504.
+
+Weather data: [Open-Meteo](https://open-meteo.com/). Product data: [Open Food Facts](https://world.openfoodfacts.org/).
